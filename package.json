@@ -35,7 +35,7 @@
     "graphql-type-json": "0.3.2",
     "pokedex-promise-v2": "3.3.2",
     "stellate": "3.2.33",
-    "vercel": "65.12.1"
+    "vercel": "65.16.0"
   },
   "lint-staged": {
     "*.{js,jsx}": "eslint --fix",
