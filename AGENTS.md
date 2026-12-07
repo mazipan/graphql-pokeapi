@@ -26,7 +26,7 @@ GraphQL wrapper for pokeapi.co. It runs as Vercel Functions. The static page in 
 
 - Use npm only. Do not add `yarn.lock`.
 - Pin every dependency to an exact version. Never use `^` or `~`. `.npmrc` sets `save-exact=true`, so `npm install <package>` saves an exact version. A range let `graphql` 16.14 in and broke the Stellate push.
-- Fix a vulnerable transitive package with a range-scoped override and an exact version, for example `"tar@>=7.0.0 <7.5.22": "7.5.22"` in `overrides`. The key limits the override to the vulnerable range, so other versions stay as they are. Stay inside the same major version. Check with `npm audit`, then test the build, lint and the Stellate dry run.
+- Fix a vulnerable transitive package with a range-scoped override and an exact version, for example `"tar@>=7.0.0 <7.5.22": "7.5.22"` in `overrides`. The key limits the override to the vulnerable range, so other versions stay as they are. Stay inside the same major version. A range key can fail silently when the parent pins its dependency (`axios@<1.0.0` never applied to `pokedex-promise-v2`'s `^0.21.1`; the lockfile kept 0.21.4 and `npm ci` failed). If `npm ls <package>` still shows the old version, scope the override under the parent, for example `"stellate": { "http-proxy-middleware": "3.0.11" }`. Then delete the stale entries from `package-lock.json` and run `npm install`. Check with `npm audit`, then test the build, lint and the Stellate dry run.
 - The Node version is in `engines.node` in `package.json`. CI and Vercel read it. Do not set it anywhere else.
 - Pin each GitHub Action to a commit SHA. Add the version in a comment.
 - Dependabot opens the update PRs. See `.github/dependabot.yml`. It ignores the major versions of the held-back packages.
@@ -101,13 +101,14 @@ Rules:
 
 Checked on 2026-11-04 with `npm audit`. The runtime packages (`@apollo/server`, `graphql`, `graphql-type-json`, `pokedex-promise-v2`) have no findings. The remaining findings come from tooling (`vercel`, `@vercel/node`, `serve`, `stellate`, `eslint`) and have no fix inside the same major version.
 
-| Package                  | Needs        | Why it is not overridden                               |
-| ------------------------ | ------------ | ------------------------------------------------------ |
-| `minimatch` 3.x and 10.x | 11.x         | Major jump. ESLint 9 needs `minimatch` 3.              |
-| `undici` 5.x             | 6.x or newer | Major jump. Used by `@vercel/node`.                    |
-| `@fastify/busboy` 2.x    | 3.x          | Major jump. Used with `undici` 5.                      |
-| `glob` 13.x              | 14.x         | Major jump. Used by `@vercel/node`.                    |
-| `zod` 3.x                | 4.x          | Major jump. Different API.                             |
-| `esbuild` 0.27.x         | 0.28.1 (low) | Only affects the esbuild dev server. We do not run it. |
+| Package                  | Needs          | Why it is not overridden                                                                  |
+| ------------------------ | -------------- | ----------------------------------------------------------------------------------------- |
+| `minimatch` 3.x and 10.x | 11.x           | Major jump. ESLint 9 needs `minimatch` 3.                                                 |
+| `undici` 5.x             | 6.x or newer   | Major jump. Used by `@vercel/node`.                                                       |
+| `@fastify/busboy` 2.x    | 3.x            | Major jump. Used with `undici` 5.                                                         |
+| `glob` 13.x              | 14.x           | Major jump. Used by `@vercel/node`.                                                       |
+| `zod` 3.x                | 4.x            | Major jump. Different API.                                                                |
+| `esbuild` 0.27.x         | 0.28.1 (low)   | Only affects the esbuild dev server. We do not run it.                                    |
+| `tar` 7.x                | 8.0.2 or newer | Major jump. Used by `@mapbox/node-pre-gyp` and `@vercel/fun`. 7.5.22 is no longer enough. |
 
 Check again when `vercel`, `@vercel/node`, `stellate` or `eslint` publish a new version.
